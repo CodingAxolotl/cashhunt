@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cash Hunt</title>
+<style>
+  body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    background: linear-gradient(135deg, #1b0f3b, #101c44); 
+    color: #e0f7fa; 
+    max-width: 480px; 
+    margin: 20px auto; 
+    padding: 20px; 
+    border: 1px solid #4a2d7d; 
+    border-radius: 20px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5); 
+  }
+  h1, h3 { 
+    text-align: center; 
+    color: #9b59b6; 
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.6); 
+  }
+  h3 { 
+    border-bottom: 1px solid #4a2d7d; 
+    padding-bottom: 10px; 
+    margin-top: 30px;
+  }
+  #playTime { 
+    text-align: center; 
+    font-size: 18px; 
+    margin-bottom: 25px; 
+    color: #a5d6a7; 
+  }
+  .status, .bank-section, .food-section, .investment-section, .pool-section, .backup-section { 
+    margin-bottom: 25px; 
+    background: #2c254b; 
+    padding: 20px; 
+    border-radius: 15px; 
+    border: 1px solid #4a2d7d; 
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+  }
+  .bar { 
+    background: #3e336d; 
+    border-radius: 10px; 
+    height: 28px; 
+    width: 100%; 
+    margin: 8px 0; 
+    overflow: hidden; 
+  }
+  .bar-fill { 
+    height: 100%; 
+    border-radius: 10px; 
+    transition: width 0.3s ease-in-out; 
+    text-align: center; 
+    color: white; 
+    font-weight: bold; 
+    font-size: 14px; 
+    line-height: 28px; 
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+  }
+  .health-fill { background: linear-gradient(to right, #e74c3c, #c0392b); }
+  .food-fill { background: linear-gradient(to right, #51a3a3, #2f5f5f); }
+  .water-fill { background: linear-gradient(to right, #6cb6eb, #3a6b99); }
+  .energy-fill { background: linear-gradient(to right, #9d6cdb, #6b439c); }
+  button { 
+    padding: 14px 20px; 
+    font-size: 18px; 
+    margin: 8px; 
+    border: none; 
+    border-radius: 10px; 
+    cursor: pointer; 
+    background: #6a5acd; 
+    color: #e0f7fa; 
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    font-weight: 600;
+  }
+  button:hover:not(:disabled) { 
+    background: #8e58e3; 
+    box-shadow: 0 6px 15px rgba(142, 88, 227, 0.4);
+    transform: translateY(-3px);
+  }
+  button:disabled { 
+    background: #4a2d7d; 
+    cursor: not-allowed; 
+    color: #8c9fae;
+    box-shadow: none;
+    transform: none;
+  }
+  #resetBtn { 
+    background: #c0392b; 
+    margin-top: 30px; 
+    display: block; 
+    width: 100%; 
+  }
+  #resetBtn:hover:not(:disabled) { 
+    background: #e74c3c; 
+  }
+  #messages { 
+    background: #2c254b; 
+    border: 1px solid #4a2d7d; 
+    padding: 15px; 
+    height: 150px; 
+    overflow-y: auto; 
+    margin-bottom: 20px; 
+    border-radius: 10px; 
+    font-size: 15px;
+    color: #c9e6e8;
+  }
+  #messages p { margin: 4px 0; padding: 4px; }
+  input[type="number"], input[type="password"] { 
+    width: 120px; 
+    padding: 12px; 
+    margin-left: 10px; 
+    border-radius: 8px; 
+    border: 1px solid #4a2d7d; 
+    background: #3e336d;
+    color: #e0f7fa;
+  }
+  .backup-controls { 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between; 
+    flex-wrap: wrap; 
+  }
+  .backup-controls div { display: flex; }
+  #saveStatus { 
+    font-size: 15px; 
+    color: #a5d6a7; 
+    margin-top: 10px; 
+    font-style: italic; 
+    text-align: center; 
+  }
+  #retryConsentBtn { 
+    display: block; 
+    margin: 10px auto 0 auto; 
+    font-size: 14px; 
+    padding: 8px 15px; 
+    background: #6a5acd; 
+    border-radius: 8px; 
+  }
+  #retryConsentBtn:hover { 
+    background: #8e58e3; 
+  }
+  #consentPopup { 
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    right: 0; 
+    bottom: 0; 
+    background: rgba(0,0,0,0.9); 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    z-index: 1000; 
+  }
+  #consentBox { 
+    background: linear-gradient(135deg, #2c254b, #1b0f3b); 
+    padding: 40px; 
+    max-width: 400px; 
+    border-radius: 20px; 
+    text-align: center; 
+    box-shadow: 0 0 30px rgba(155, 89, 182, 0.5); 
+    border: 1px solid #6a5acd;
+  }
+  #consentBox p { color: #c9e6e8; font-size: 1.2em; }
+  #consentBox button { 
+    margin: 20px 25px 0 25px; 
+    width: 150px; 
+  }
+  .grid-container { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    grid-template-rows: 1fr 1fr; 
+    gap: 10px; 
+    border: 2px solid #4a2d7d; 
+    padding: 10px; 
+    margin-top: 20px; 
+    height: 220px; 
+  }
+  .grid-item { 
+    background: #3e336d; 
+    border: 1px solid #4a2d7d; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    font-size: 16px; 
+    border-radius: 10px;
+  }
+  .grid-item svg { width: 90%; height: 90%; }
+  .footer { 
+    text-align: left; 
+    font-size: 15px; 
+    color: #a5d6a7; 
+    margin-top: 30px; 
+    border-top: 1px dashed #4a2d7d; 
+    padding-top: 20px; 
+  }
+  .flash-error {
+    animation: flash-error 0.4s;
+  }
+  @keyframes flash-error {
+    from { background-color: #e74c3c; }
+    to { background-color: #6a5acd; }
+  }
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="313a2302-0a91-4b0b-9959-b851d2301f05"></script>
+</head>
+<body>
+
+<h1>Cash Hunt</h1>
+<div id="playTime">Time played: 0d-0h-0m</div>
+
+<div class="status">
+  <div><strong>❤️Health:</strong> <span id="healthValue">100</span>/100</div>
+  <div class="bar"><div id="healthBar" class="bar-fill health-fill"></div></div>
+  <div><strong>🍞Food:</strong> <span id="foodValue">100</span>/100</div>
+  <div class="bar"><div id="foodBar" class="bar-fill food-fill"></div></div>
+  <div><strong>💧Water:</strong> <span id="waterValue">100</span>/100</div>
+  <div class="bar"><div id="waterBar" class="bar-fill water-fill"></div></div>
+  <div><strong⚡️>Energy:</strong> <span id="energyValue">100</span>/100</div>
+  <div class="bar"><div id="energyBar" class="bar-fill energy-fill"></div></div>
+  <div><strong>💰Money (Wallet):</strong> $<span id="money">0</span></div>
+  <div><strong>🏦Bank Balance:</strong> $<span id="bank">0</span> (<span id="interestRate">+$0.00/min</span>)</div>
+</div>
+
+<div><button id="workBtn">💪Work</button></div>
+
+<div class="food-section">
+  <h3>🍞💧Food&Drink Shop</h3>
+  <button class="buyFoodBtn" data-price="5" data-food="20" data-water="0" data-energy="0">Buy 🍞Bread - $5 (+20 Food)</button>
+  <button class="buyFoodBtn" data-price="10" data-food="5" data-water="0" data-energy="15">Buy ⚡️Energy Bar - $10 (+5 Food, +15 Energy)</button>
+  <button class="buyFoodBtn" data-price="20" data-food="0" data-water="20" data-energy="0">Buy 💧Water Glass - $20 (+20 Water)</button>
+</div>
+
+<div class="bank-section">
+  <h3>🏦Bank</h3>
+  <input type="number" id="depositAmount" value="10" min="1" step="1" />
+  <button id="depositBtn">💸Deposit</button>
+  <button id="withdrawBtn">💰Withdraw</button>
+  <button id="upgradeBankBtn">⬆️Upgrade Bank (+1%) - $100</button>
+</div>
+
+<div class="investment-section">
+  <h3>💸Investments</h3>
+  <input type="number" id="investAmount" value="20" min="1" step="1" />
+  <button id="investBtn">💸Invest</button>
+</div>
+
+<div class="pool-section">
+  <h3>😎Properties</h3>
+  <button id="buyPoolBtn">Buy 💦Pool - $1,000,000</button>
+  <div class="grid-container">
+    <div class="grid-item" id="grid0"></div>
+    <div class="grid-item" id="grid1"></div>
+    <div class="grid-item" id="grid2"></div>
+    <div class="grid-item" id="grid3"></div>
+  </div>
+</div>
+
+<div class="backup-section">
+    <h3>📁Backup & Restore</h3>
+    <div class="backup-controls">
+        <div>
+            <button id="downloadBtn">⬇️Download</button>
+            <button id="importBtn">⤵️Import</button>
+        </div>
+        <input type="password" id="backupPassword" placeholder="Password">
+    </div>
+    <input type="file" id="importFile" style="display:none;" accept=".txt">
+</div>
+
+
+<div id="messages"></div>
+<div id="saveStatus"></div>
+<button id="retryConsentBtn" style="display:none;">Change my mind</button>
+
+<button id="resetBtn">⛔️RESET GAME⛔️</button>
+
+<div class="footer">
+📝 <strong>How to play:</strong><br/>
+• Click "Work" to earn money (takes 8s, slower if low energy).<br/>
+• If energy is below 30, work takes 30 seconds.<br/>
+• Deposit into the bank for passive interest.<br/>
+• Upgrade bank for more earnings.<br/>
+• Buy food, water and energy to survive.<br/>
+• If food or water hit zero, you lose 30 health every 6s.<br/>
+• When health is gone, you die and lose all progress.<br/>
+• Invest for small risky profits.<br/>
+• Buy a pool to earn from swimmers!<br/>
+👉 <em>Example:</em> Pool attracts 5-10 people each minute who each pay $10.
+</div>
+
+<div id="consentPopup" style="display:none;">
+  <div id="consentBox">
+    <p>Do you accept saving your progress on this device?</p>
+    <button id="acceptSaveBtn">Yes</button>
+    <button id="declineSaveBtn">No</button>
+  </div>
+</div>
+
+<script>
+// Game State Variables
+let health=100, food=100, water=100, energy=100, money=0, bank=0;
+let bankInterestRate=0.01, bankUpgraded=false;
+let saveAllowed=false, gameOver=false;
+let hasPool=false;
+let timePlayed=0;
+let resetConfirmStage=0;
+
+// Element Caching
+const healthBar=document.getElementById('healthBar'), healthValue=document.getElementById('healthValue');
+const foodBar=document.getElementById('foodBar'), foodValue=document.getElementById('foodValue');
+const waterBar=document.getElementById('waterBar'), waterValue=document.getElementById('waterValue');
+const energyBar=document.getElementById('energyBar'), energyValue=document.getElementById('energyValue');
+const moneyDisplay=document.getElementById('money');
+const bankDisplay=document.getElementById('bank');
+const interestRateDisplay=document.getElementById('interestRate');
+const messagesDiv=document.getElementById('messages');
+const workBtn=document.getElementById('workBtn');
+const depositBtn=document.getElementById('depositBtn');
+const withdrawBtn=document.getElementById('withdrawBtn');
+const upgradeBankBtn=document.getElementById('upgradeBankBtn');
+const depositAmountInput=document.getElementById('depositAmount');
+const buyFoodButtons=document.querySelectorAll('.buyFoodBtn');
+const investAmountInput=document.getElementById('investAmount');
+const investBtn=document.getElementById('investBtn');
+const buyPoolBtn=document.getElementById('buyPoolBtn');
+const resetBtn=document.getElementById('resetBtn');
+const saveStatus=document.getElementById('saveStatus');
+const retryConsentBtn=document.getElementById('retryConsentBtn');
+const consentPopup=document.getElementById('consentPopup');
+const acceptSaveBtn=document.getElementById('acceptSaveBtn');
+const declineSaveBtn=document.getElementById('declineSaveBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const importBtn = document.getElementById('importBtn');
+const importFile = document.getElementById('importFile');
+const backupPasswordInput = document.getElementById('backupPassword');
+
+// --- UTILITY FUNCTIONS ---
+function updateBars(){
+  healthBar.style.width=health+'%'; healthValue.textContent = Math.round(health);
+  foodBar.style.width=food+'%'; foodValue.textContent = Math.round(food);
+  waterBar.style.width=water+'%'; waterValue.textContent = Math.round(water);
+  energyBar.style.width=energy+'%'; energyValue.textContent = Math.round(energy);
+}
+function updateDisplays(){
+  moneyDisplay.textContent=money.toFixed(2);
+  bankDisplay.textContent=bank.toFixed(2);
+  interestRateDisplay.textContent = `+$${(bank*bankInterestRate).toFixed(2)}/min`;
+}
+function updatePlayTime(){
+  let days = Math.floor(timePlayed / 86400);
+  let hrs = Math.floor((timePlayed % 86400) / 3600);
+  let mins = Math.floor((timePlayed % 3600) / 60);
+  document.getElementById('playTime').textContent = `Time played: ${days}d-${hrs}h-${mins}m`;
+}
+function addMessage(text, type = 'info'){
+  const p=document.createElement('p');
+  let emoji = 'ℹ️';
+  if (type === 'success') emoji = '✅';
+  if (type === 'warning') emoji = '⚠️';
+  if (type === 'error') emoji = '❌';
+  if (type === 'money') emoji = '💰';
+  if (type === 'spend') emoji = '💸';
+  if (type === 'upgrade') emoji = '✨';
+
+  p.innerHTML = `${emoji} ${text}`;
+  messagesDiv.appendChild(p);
+  messagesDiv.scrollTop=messagesDiv.scrollHeight;
+}
+function disableAll(){
+  workBtn.disabled=depositBtn.disabled=withdrawBtn.disabled=upgradeBankBtn.disabled=investBtn.disabled=buyPoolBtn.disabled=true;
+  buyFoodButtons.forEach(b=>b.disabled=true);
+}
+function enableAll() {
+    workBtn.disabled = false;
+    depositBtn.disabled = false;
+    withdrawBtn.disabled = false;
+    if (!bankUpgraded) upgradeBankBtn.disabled = false;
+    investBtn.disabled = false;
+    if (!hasPool) buyPoolBtn.disabled = false;
+    buyFoodButtons.forEach(b => b.disabled = false);
+}
+function refreshUI() {
+    updateBars();
+    updateDisplays();
+    updatePlayTime();
+    upgradeBankBtn.disabled = bankUpgraded;
+    if (hasPool) {
+        buyPoolBtn.style.display = "none";
+        document.getElementById('grid0').innerHTML = '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="28" ry="14" fill="#6cb6eb" stroke="#3a6b99" stroke-width="2"/></svg>';
+    } else {
+        buyPoolBtn.style.display = "block";
+        document.getElementById('grid0').innerHTML = '';
+    }
+    if (gameOver) {
+        disableAll();
+    } else {
+        enableAll();
+    }
+}
+function flashError(element) {
+    element.classList.add('flash-error');
+    setTimeout(() => {
+        element.classList.remove('flash-error');
+    }, 400);
+}
+
+
+// --- GAME LOGIC ---
+function killPlayer(){
+  gameOver=true;
+  disableAll();
+  localStorage.removeItem("cashHuntGameSave");
+  // Don't remove consent, so the user doesn't have to agree again.
+  health=0; food=0; water=0; energy=0; money=0; bank=0; timePlayed=0;
+  refreshUI();
+  addMessage("You died. All progress lost.", 'error');
+}
+function checkHealthLoss(){
+  if(food<=0 || water<=0){
+    health -= 30; if(health<0) health=0;
+    addMessage("Starving or dehydrated! Losing health.", 'warning');
+    updateBars();
+    if(health<=0) killPlayer();
+  }
+}
+
+// --- SAVE & LOAD ---
+function saveGame(){
+  if(!saveAllowed||gameOver)return;
+  localStorage.setItem("cashHuntGameSave",JSON.stringify({
+    health,food,water,energy,money,bank,bankInterestRate,bankUpgraded,gameOver,hasPool,timePlayed
+  }));
+}
+function loadGame(dataString){
+  try{
+    const d = JSON.parse(dataString);
+    health=d.health??100; food=d.food??100; water=d.water??100; energy=d.energy??100;
+    money=d.money??0; bank=d.bank??0;
+    bankInterestRate=d.bankInterestRate??0.01;
+    bankUpgraded=d.bankUpgraded??false; gameOver=d.gameOver??false;
+    hasPool=d.hasPool??false;
+    timePlayed=d.timePlayed??0;
+    
+    refreshUI();
+    addMessage("Game data loaded successfully.", 'success');
+  } catch(e) {
+      addMessage("Failed to load data. It might be corrupted.", 'error');
+      console.error("Load error:", e);
+  }
+}
+function showConsentPopup(){consentPopup.style.display="flex";}
+function acceptSave(){
+  saveAllowed=true; localStorage.setItem("cashHuntGameConsent","accepted");
+  consentPopup.style.display="none"; saveStatus.textContent="Saving enabled.";
+  retryConsentBtn.style.display="none"; 
+  let s=localStorage.getItem("cashHuntGameSave");
+  if(s) loadGame(s);
+  refreshUI();
+}
+function declineSave(){
+  saveAllowed=false; localStorage.setItem("cashHuntGameConsent","declined");
+  consentPopup.style.display="none"; saveStatus.textContent="Saving disabled.";
+  retryConsentBtn.style.display="block";
+}
+
+// --- ENCRYPTION/DECRYPTION ---
+function simpleCipher(str, key) {
+    let result = '';
+    for (let i = 0; i < str.length; i++) {
+        result += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    }
+    return result;
+}
+function superEncrypt(data, key) {
+    if (!key) return null;
+    try {
+        let jsonString = JSON.stringify(data);
+        let pass1 = simpleCipher(jsonString, key);
+        let pass2 = btoa(pass1);
+        let pass3 = simpleCipher(pass2, key);
+        let pass4 = btoa(pass3);
+        return pass4;
+    } catch (e) {
+        console.error("Encryption failed:", e);
+        return null;
+    }
+}
+function superDecrypt(encryptedData, key) {
+    if (!key) return null;
+    try {
+        let pass4 = atob(encryptedData);
+        let pass3 = simpleCipher(pass4, key);
+        let pass2 = atob(pass3);
+        let pass1 = simpleCipher(pass2, key);
+        return pass1; // This is the JSON string
+    } catch (e) {
+        console.error("Decryption failed:", e);
+        return null;
+    }
+}
+
+
+// --- EVENT LISTENERS ---
+workBtn.onclick=()=>{
+  if(gameOver || workBtn.disabled) return;
+  
+  let workTime;
+  let message;
+
+  if(energy < 30){
+    workTime = 30;
+    message = `Too exhausted! Work time increased to ${workTime} seconds.`;
+  } else if (energy < 50) {
+    workTime = 16;
+    message = `Low energy. Working slowly... (${workTime}s)`;
+  } else {
+    workTime = 8;
+    message = `You started working... (${workTime}s)`;
+  }
+
+  workBtn.disabled=true;
+  let countdown = workTime;
+  addMessage(message);
+  
+  let interval = setInterval(() => {
+    countdown--;
+    if(countdown > 0){
+      workBtn.textContent = `Working... (${countdown}s)`;
+    } else {
+      clearInterval(interval);
+      let earned = Math.random() * 5 + 3;
+      money += earned;
+      energy = Math.max(0, energy - 5);
+      addMessage(`Finished work, earned $${earned.toFixed(2)}.`, 'money');
+      updateDisplays();
+      updateBars();
+      workBtn.textContent = "Work";
+      workBtn.disabled = false;
+    }
+  }, 1000);
+};
+
+depositBtn.onclick=()=>{
+  let amt=+depositAmountInput.value;
+  if(amt<=0||isNaN(amt)){ addMessage("Invalid amount.", 'error'); return; }
+  if(amt>money){ addMessage("Not enough money.", 'error'); flashError(depositBtn); return; }
+  money-=amt; bank+=amt;
+  addMessage(`Deposited $${amt.toFixed(2)} to bank.`, 'success');
+  updateDisplays();
+};
+
+withdrawBtn.onclick=()=>{
+  let amt=+depositAmountInput.value;
+  if(amt<=0||isNaN(amt)){ addMessage("Invalid amount.", 'error'); return; }
+  if(amt>bank){ addMessage("Not enough in bank.", 'error'); flashError(withdrawBtn); return; }
+  bank-=amt; money+=amt;
+  addMessage(`Withdrew $${amt.toFixed(2)} from bank.`, 'spend');
+  updateDisplays();
+};
+
+upgradeBankBtn.onclick=()=>{
+  if(bankUpgraded){ addMessage("Already upgraded.", 'info'); return; }
+  if(money<100){ addMessage("Need $100.", 'error'); flashError(upgradeBankBtn); return; }
+  money-=100; bankInterestRate=0.02; bankUpgraded=true;
+  upgradeBankBtn.disabled=true;
+  addMessage("Bank upgraded! Now earns +2% per minute.", 'upgrade');
+  updateDisplays();
+};
+
+buyFoodButtons.forEach(b=>b.onclick=()=>{
+  let price=+b.dataset.price;
+  let f=+b.dataset.food;
+  let w=+b.dataset.water;
+  let e=+b.dataset.energy;
+  if(money < price) { addMessage("Not enough money.", 'error'); flashError(b); return; }
+  money -= price;
+  food = Math.min(100, food + f);
+  water = Math.min(100, water + w);
+  energy = Math.min(100, energy + e);
+  addMessage(`Bought item for $${price}.`, 'spend');
+  updateDisplays();
+  updateBars();
+});
+
+investBtn.onclick=()=>{
+  let amt=+investAmountInput.value;
+  if(amt<=0||isNaN(amt)){ addMessage("Enter a valid amount.", 'error'); return; }
+  if(amt>money){ addMessage("Not enough money.", 'error'); flashError(investBtn); return; }
+  money -= amt;
+  addMessage(`Invested $${amt.toFixed(2)}, waiting...`, 'spend');
+  updateDisplays();
+  investBtn.disabled = true;
+  setTimeout(() => {
+    let r = (Math.random() * 0.2) - 0.1;
+    let ret = amt * (1 + r);
+    if(ret < amt){
+      addMessage(`Lost money, got back $${ret.toFixed(2)}.`, 'warning');
+    } else {
+      addMessage(`Profit! Got back $${ret.toFixed(2)}.`, 'money');
+    }
+    money += ret;
+    updateDisplays();
+    investBtn.disabled = false;
+  }, 30000);
+};
+
+buyPoolBtn.onclick=()=>{
+  if(hasPool) { addMessage("You already own a pool!", 'info'); return; }
+  if(money < 1000000){ addMessage("Need $1,000,000.", 'error'); flashError(buyPoolBtn); return; }
+  money -= 1000000;
+  hasPool = true;
+  refreshUI();
+  addMessage("Bought a pool! Visitors will pay to swim.", 'upgrade');
+  updateDisplays();
+};
+
+downloadBtn.onclick = () => {
+    const key = backupPasswordInput.value;
+    if (!key) {
+        addMessage("Backup cancelled. A password is required.", 'error');
+        flashError(backupPasswordInput);
+        return;
+    }
+    const gameState = { health, food, water, energy, money, bank, bankInterestRate, bankUpgraded, gameOver, hasPool, timePlayed };
+    const encryptedData = superEncrypt(gameState, key);
+
+    if (encryptedData) {
+        const blob = new Blob([encryptedData], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `cash-hunt-backup-${Date.now()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        addMessage("Backup file created and download started.", 'success');
+    } else {
+        addMessage("Encryption failed. Backup cancelled.", 'error');
+    }
+};
+
+importBtn.onclick = () => {
+    const key = backupPasswordInput.value;
+    if (!key) {
+        addMessage("Import cancelled. Password is required to decrypt a file.", 'error');
+        flashError(backupPasswordInput);
+        return;
+    }
+    importFile.click();
+};
+
+importFile.onchange = (event) => {
+    const file = event.target.files[0];
+    if (!file) {
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const encryptedContent = e.target.result;
+        const key = backupPasswordInput.value; // Read password again in case it was changed
+        if (!key) {
+            addMessage("Import failed. Password was removed before file could be read.", 'error');
+            return;
+        }
+        const decryptedJson = superDecrypt(encryptedContent, key);
+        if (decryptedJson) {
+            loadGame(decryptedJson);
+        } else {
+            addMessage("Import failed. Wrong password or corrupted file.", 'error');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+};
+
+
+resetBtn.onclick = () => {
+  if(resetConfirmStage === 0) {
+    addMessage("Are you sure? Click RESET GAME again to confirm.", 'warning');
+    resetBtn.textContent = "CONFIRM RESET";
+    resetConfirmStage = 1;
+    setTimeout(() => {
+      resetConfirmStage = 0;
+      resetBtn.textContent = "RESET GAME";
+    }, 5000);
+  } else if(resetConfirmStage === 1) {
+    localStorage.removeItem("cashHuntGameSave");
+    localStorage.removeItem("cashHuntGameConsent");
+    location.reload();
+  }
+};
+
+retryConsentBtn.onclick = () => { showConsentPopup(); retryConsentBtn.style.display = "none"; };
+acceptSaveBtn.onclick = () => { acceptSave(); };
+declineSaveBtn.onclick = () => { declineSave(); };
+
+// --- GAME LOOPS ---
+setInterval(() => {
+  if(gameOver) return;
+  food = Math.max(0, food - 2);
+  water = Math.max(0, water - 1);
+  energy = Math.max(0, energy - 2);
+  updateBars();
+}, 10000);
+
+setInterval(() => { if(!gameOver) checkHealthLoss(); }, 6000);
+
+setInterval(() => {
+  if(gameOver) return;
+  if(bank > 0){
+    let interest = bank * bankInterestRate;
+    bank += interest;
+    addMessage(`Bank earned +$${interest.toFixed(2)} interest.`, 'money');
+  }
+  if(hasPool){
+    let swimmers = Math.floor(Math.random() * 6) + 5;
+    let earnings = swimmers * 10;
+    money += earnings;
+    addMessage(`${swimmers} people swam in your pool. You earned $${earnings}.`, 'money');
+  }
+  updateDisplays();
+}, 60000);
+
+setInterval(() => { if(!gameOver) timePlayed++; updatePlayTime(); }, 1000);
+
+setInterval(saveGame, 5000);
+
+// --- INITIALIZATION ---
+window.onload = () => {
+  let consent = localStorage.getItem("cashHuntGameConsent");
+  if(consent === "accepted"){
+    saveAllowed = true;
+    saveStatus.textContent = "Saving enabled.";
+    let s = localStorage.getItem("cashHuntGameSave");
+    if (s) loadGame(s);
+  } else if(consent === "declined"){
+    saveAllowed = false;
+    saveStatus.textContent = "Saving disabled.";
+    retryConsentBtn.style.display = "block";
+  } else {
+    showConsentPopup();
+  }
+  refreshUI();
+  addMessage("👋 Welcome to Cash Hunt!");
+};
+</script>
+</body>
+</html>
